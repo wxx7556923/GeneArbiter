@@ -1,33 +1,33 @@
-# GeneArbiter 0.4.0 Windows 使用说明
+# GeneArbiter 0.4.1 Windows User Guide
 
-GeneArbiter 在固定、可审计的工程流程中，结合现有注释、候选注释和可选生物学证据，对候选基因模型进行仲裁，并输出适合使用的 clean GFF3、用于溯源的 trace GFF3 和精简 ID mapping。
+GeneArbiter arbitrates candidate gene models within a fixed, auditable engineering workflow by combining an existing genome annotation, candidate annotations, and optional biological evidence. It outputs a downstream-ready clean GFF3, a compact provenance trace GFF3, and a compact ID mapping table.
 
-## 启动
+## Launch
 
-1. 将下载的 ZIP 完整解压到本地目录。
-2. 保留 `GeneArbiter.exe`、`genearbiter-worker.exe` 和 `_internal` 在同一目录。
-3. 双击 `GeneArbiter.exe`。
+1. Extract the downloaded ZIP archive completely to a local folder.
+2. Keep `GeneArbiter.exe`, `genearbiter-worker.exe`, and `_internal` together in the same directory.
+3. Double-click `GeneArbiter.exe`.
 
-本成品已经包含 Python 和运行库，用户不需要另行安装 Python。程序适用于64位 Windows 10/11。未签名的科研软件首次启动时可能触发 Windows SmartScreen 提示，请确认下载来源和发布页提供的 SHA256 后再运行。
+This standalone bundle already includes Python and all required runtime libraries, so no separate Python installation is needed. It targets 64-bit Windows 10/11. Because this is an unsigned research application, Windows SmartScreen may display a prompt on first launch; verify the download source and published SHA256 checksum before running.
 
-## 输入
+## Inputs
 
-- 当前注释 GFF3：必填，是需要修订的完整注释骨架。
-- 候选 GFF3：必填，可提供1–3个；从上到下表示证据接近时的来源优先级。
-- 参考基因组 FASTA：可选但推荐，用于候选 CDS 序列和编码质量检查。
-- RNA剪接证据：可选，使用 `merged_splice_junctions.tsv`。
-- 同源蛋白证据：可选，使用 miniprot/Spaln 类 GFF3/GTF。
-- 长读长证据目录：可选，使用 GeneArbiter 支持的长读长汇总目录。
-- DeepSeek API Key：必填，仅传给当次运行的 worker 进程。
-- 模型：DeepSeek Chat 或 DeepSeek Reasoner。
-- 并发请求数：控制 API 并发请求，不是 CPU 线程数。
-- 输出目录：必填，必须是尚不存在的新目录。
+- **Current Annotation GFF3** (required): The complete genome-wide annotation backbone to be revised.
+- **Candidate GFF3 Files** (required, 1–3 files): Listed top-to-bottom as a tie-breaking source priority when evidence is close.
+- **Reference Genome FASTA** (optional, recommended): Used for candidate CDS sequence and coding quality checks.
+- **RNA Splice Junctions** (optional): `merged_splice_junctions.tsv`.
+- **Homologous Protein** (optional): miniprot/Spaln-style alignment GFF3/GTF.
+- **Long-Read Directory** (optional): GeneArbiter long-read summary directory.
+- **DeepSeek API Key** (required): Passed only to the worker process for the current run.
+- **Model**: `DeepSeek Chat (Standard)` or `DeepSeek Reasoner (Thinking)`.
+- **Concurrent Requests**: Controls concurrent API requests (not CPU threads).
+- **New Output Directory** (required): Must be a new directory that does not already exist.
 
-所有 GFF3、证据和可选 FASTA 必须来自同一基因组组装，并使用一致的染色体名称和坐标系统。候选顺序只是证据接近时的来源优先级，不覆盖明确的生物学证据。
+All GFF3 files, evidence files, and the optional FASTA must come from the same genome assembly with consistent chromosome names and coordinate systems. Candidate order is only used as a tie-breaker when evidence is close and never overrides clear biological evidence.
 
-## 证据格式
+## Evidence Formats
 
-RNA剪接 TSV 至少包含以下列：
+The RNA splice junction TSV must include at least the following columns:
 
 ```text
 chrom
@@ -39,15 +39,15 @@ sample_support_count
 supporting_samples
 ```
 
-RNA内含子坐标使用1-based闭区间。同源蛋白 GFF 的主命中特征应为 `mRNA`、`match`、`protein_match` 或 `cDNA_match`，建议包含 `Target` 和 `Identity` 属性。
+RNA intron coordinates use 1-based closed intervals. Primary features in the homologous protein GFF/GTF should be `mRNA`, `match`, `protein_match`, or `cDNA_match`; including `Target` and `Identity` attributes is recommended.
 
-不提供 FASTA 时程序仍可运行，但会跳过候选 CDS 序列和编码质量检查。不提供 RNA、蛋白或长读长证据时程序也能运行，但生物学证据有限，结果应谨慎审核。
+GeneArbiter can still run without a genome FASTA, but candidate CDS sequence and coding quality checks will be skipped. It can also run without RNA, protein, or long-read evidence, though biological support will be limited and results should be reviewed carefully.
 
-## 运行和结果
+## Running & Outputs
 
-填写输入后点击“运行 GeneArbiter”。程序运行期间可以展开日志查看当前阶段。不要在运行期间移动输入文件或关闭网络。
+After filling in the inputs, click **Run GeneArbiter**. You can expand the run log during execution to monitor each stage. Do not move input files or disconnect from the network while a run is active.
 
-成功后，所选输出目录包含：
+Upon completion, the selected output directory contains:
 
 ```text
 results/
@@ -57,18 +57,18 @@ results/
   run_summary.txt
 
 work/
-  完整审计中间结果和分步骤日志
+  Full audit intermediate files and per-step logs
 ```
 
-- `annotation.clean.gff3`：用于下游分析的整洁注释。
-- `annotation.trace.gff3`：与 clean GFF3 保持相同结构，并保留精简溯源信息。
-- `id_mapping.tsv.gz`：记录发生变化的旧注释谱系和入选来源，不重复记录原样保留的 ID。
-- `run_summary.txt`：记录运行状态、模型配置和结果入口。
+- `annotation.clean.gff3`: Clean structural annotation ready for downstream analyses.
+- `annotation.trace.gff3`: Shares the exact structures and IDs of the clean GFF3, with compact provenance attributes at the gene and transcript levels.
+- `id_mapping.tsv.gz`: Records current lineages and selected origins for changed models without repeating unchanged IDs.
+- `run_summary.txt`: Summarizes run status, model profile, and output locations.
 
-## API Key和隐私
+## API Key & Privacy
 
-API Key不会写入 GeneArbiter 配置、日志或结果。需要模型判断的决策卡会发送给所选 DeepSeek API；GeneArbiter不会向模型发送基因组 FASTA 全序列，也不允许模型生成新坐标。API失败时程序会报错，不会静默改用内部测试规则。
+Your API key is never written to GeneArbiter configuration files, logs, or output files. Only arbitration cards requiring model decisions are sent to the selected DeepSeek API; GeneArbiter never uploads full genome FASTA sequences and does not allow the model to invent new genomic coordinates. If an API call fails, the run stops with an error rather than silently falling back to internal test rules.
 
-## 使用边界
+## Scope of Use
 
-GeneArbiter输出是证据约束的注释修订结果，不等同于独立真值或准确率证明。正式科研使用应检查运行日志、trace GFF3和mapping，并结合项目自己的质量控制和生物学验证。
+GeneArbiter produces evidence-constrained annotation revisions rather than independent ground truth or accuracy guarantees. For formal research use, inspect the run logs, trace GFF3, and ID mapping alongside your project's own quality control and biological validation.

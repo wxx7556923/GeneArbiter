@@ -2,6 +2,8 @@ param(
     [switch]$KeepBuild
 )
 
+# Build the Windows x64 GUI and worker from this source directory.
+# The release ZIP contains the runtime, user guide, license files, and build versions.
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
@@ -12,7 +14,7 @@ $Spec = Join-Path $ProjectRoot "windows\genearbiter_windows.spec"
 $DistDir = Join-Path $ProjectRoot "dist"
 $BuildDir = Join-Path $ProjectRoot "build"
 $ReleaseDir = Join-Path $ProjectRoot "release"
-$Archive = Join-Path $ReleaseDir "GeneArbiter-Windows-x64-0.4.0.zip"
+$Archive = Join-Path $ReleaseDir "GeneArbiter-Windows-x64-0.4.1.zip"
 $Checksum = "$Archive.sha256"
 
 if (-not (Test-Path $VenvPython)) {
@@ -28,19 +30,34 @@ if (-not (Test-Path $VenvPython)) {
     throw "Virtual-environment Python was not created: $VenvPython"
 }
 
-& $VenvPython -c "import sys; print(sys.version); raise SystemExit(0 if sys.version_info >= (3, 10) else 1)"
+& $VenvPython -c "import sys, sysconfig; print(sys.version); raise SystemExit(0 if sys.version_info >= (3, 10) and sysconfig.get_platform() == 'win-amd64' else 1)"
 if ($LASTEXITCODE -ne 0) {
-    throw "GeneArbiter requires Python 3.10 or newer. Delete .venv-windows after installing a newer Python."
+    throw "GeneArbiter requires Windows x64 Python 3.10 or newer. Recreate .venv-windows with a compatible interpreter."
 }
 
 & $VenvPython -m pip install --upgrade pip setuptools wheel
+if ($LASTEXITCODE -ne 0) {
+    throw "Build tool installation failed with exit code $LASTEXITCODE"
+}
 & $VenvPython -m pip install -r (Join-Path $ProjectRoot "requirements-build.txt")
+if ($LASTEXITCODE -ne 0) {
+    throw "Build dependency installation failed with exit code $LASTEXITCODE"
+}
 & $VenvPython -m pip install -e $ProjectRoot
+if ($LASTEXITCODE -ne 0) {
+    throw "GeneArbiter installation failed with exit code $LASTEXITCODE"
+}
 
 Push-Location $ProjectRoot
 try {
     & $VenvPython -m unittest discover -s tests -p "test_*.py" -v
+    if ($LASTEXITCODE -ne 0) {
+        throw "GUI unit tests failed with exit code $LASTEXITCODE"
+    }
     & $VenvPython -m compileall -q genearbiter genearbiter_gui
+    if ($LASTEXITCODE -ne 0) {
+        throw "Python compilation failed with exit code $LASTEXITCODE"
+    }
     if (-not $KeepBuild) {
         if (Test-Path $BuildDir) {
             Remove-Item -Recurse -Force $BuildDir
@@ -50,21 +67,29 @@ try {
         }
     }
     & $VenvPython -m PyInstaller --noconfirm --clean --distpath $DistDir --workpath $BuildDir $Spec
-    # Qt Virtual Keyboard is unused by this QWidget interface and has a separate GPL license.
-    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $DistDir "GeneArbiter\_internal\PySide6\Qt6VirtualKeyboard.dll")
-    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $DistDir "GeneArbiter\_internal\PySide6\plugins\platforminputcontexts\qtvirtualkeyboardplugin.dll")
-    & (Join-Path $ProjectRoot "smoke_test_windows.ps1")
-
+    if ($LASTEXITCODE -ne 0) {
+        throw "PyInstaller build failed with exit code $LASTEXITCODE"
+    }
     $BundleDir = Join-Path $DistDir "GeneArbiter"
+    # The QWidget interface does not use Qt Virtual Keyboard.
+    foreach ($RelativePath in @(
+        "_internal\PySide6\Qt6VirtualKeyboard.dll",
+        "_internal\PySide6\plugins\platforminputcontexts\qtvirtualkeyboardplugin.dll"
+    )) {
+        $BundledPlugin = Join-Path $BundleDir $RelativePath
+        if (Test-Path -LiteralPath $BundledPlugin) {
+            Remove-Item -LiteralPath $BundledPlugin -Force
+        }
+    }
+    & (Join-Path $ProjectRoot "smoke_test_windows.ps1")
     Copy-Item (Join-Path $ProjectRoot "WINDOWS_USER_GUIDE.md") (Join-Path $BundleDir "README.md") -Force
-    Copy-Item (Join-Path $ProjectRoot "LICENSE") (Join-Path $BundleDir "LICENSE") -Force
-    Copy-Item (Join-Path $ProjectRoot "THIRD_PARTY_NOTICES.md") (Join-Path $BundleDir "THIRD_PARTY_NOTICES.md") -Force
-    Copy-Item (Join-Path $ProjectRoot "LGPL-3.0.txt") (Join-Path $BundleDir "LGPL-3.0.txt") -Force
-    Copy-Item (Join-Path $ProjectRoot "GPL-3.0.txt") (Join-Path $BundleDir "GPL-3.0.txt") -Force
+    foreach ($Name in @("LICENSE", "THIRD_PARTY_NOTICES.md", "LGPL-3.0.txt", "GPL-3.0.txt")) {
+        Copy-Item (Join-Path $ProjectRoot $Name) (Join-Path $BundleDir $Name) -Force
+    }
     $PythonVersion = (& $VenvPython -c "import platform; print(platform.python_version())").Trim()
     $PackageVersions = & $VenvPython -m pip list --format=freeze
     @(
-        "GeneArbiter GUI==0.4.0"
+        "GeneArbiter GUI==0.4.1"
         "Python==$PythonVersion"
         $PackageVersions
     ) | Where-Object {

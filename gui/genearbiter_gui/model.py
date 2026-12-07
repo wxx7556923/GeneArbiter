@@ -22,8 +22,8 @@ class ProfileChoice:
 
 # Only profiles already implemented by the bundled DeepSeek client are public.
 PROFILE_CHOICES = (
-    ProfileChoice("DeepSeek Chat（非思考）", "deepseek_flash", "deepseek-chat"),
-    ProfileChoice("DeepSeek Reasoner（思考）", "deepseek_flash_thinking", "deepseek-reasoner"),
+    ProfileChoice("DeepSeek Chat (Standard)", "deepseek_flash", "deepseek-chat"),
+    ProfileChoice("DeepSeek Reasoner (Thinking)", "deepseek_flash_thinking", "deepseek-reasoner"),
 )
 
 
@@ -71,7 +71,7 @@ def source_name_from_path(path: str, fallback_index: int) -> str:
 
 def _check_file(value: str, label: str, errors: list[str]) -> None:
     if value and not Path(value).expanduser().is_file():
-        errors.append(f"{label}不存在或不是文件：{value}")
+        errors.append(f"{label} does not exist or is not a file: {value}")
 
 
 def validate_request(request: RunRequest) -> ValidationResult:
@@ -79,49 +79,49 @@ def validate_request(request: RunRequest) -> ValidationResult:
 
     result = ValidationResult()
     if not request.current_gff.strip():
-        result.errors.append("请选择当前注释 GFF3。")
+        result.errors.append("Please select the current annotation GFF3.")
     else:
-        _check_file(request.current_gff, "当前注释 GFF3", result.errors)
+        _check_file(request.current_gff, "Current annotation GFF3", result.errors)
 
     if not 1 <= len(request.candidates) <= 3:
-        result.errors.append("候选 GFF3 必须为 1–3 个。")
+        result.errors.append("Please provide 1–3 candidate GFF3 files.")
     names: list[str] = []
     for index, candidate in enumerate(request.candidates, start=1):
         name = candidate.name.strip()
         if not name:
-            result.errors.append(f"候选 {index} 缺少来源名。")
+            result.errors.append(f"Candidate {index} is missing a source name.")
         elif "=" in name:
-            result.errors.append(f"候选来源名不能包含 '='：{name}")
+            result.errors.append(f"Candidate source name cannot contain '=': {name}")
         names.append(name)
         if not candidate.path.strip():
-            result.errors.append(f"候选 {index} 缺少 GFF3 路径。")
+            result.errors.append(f"Candidate {index} is missing a GFF3 file path.")
         else:
-            _check_file(candidate.path, f"候选 {index} GFF3", result.errors)
+            _check_file(candidate.path, f"Candidate {index} GFF3", result.errors)
     if len({name.casefold() for name in names}) != len(names):
-        result.errors.append("候选来源名必须唯一。")
+        result.errors.append("Candidate source names must be unique.")
 
     if not request.output_dir.strip():
-        result.errors.append("请设置新的输出目录。")
+        result.errors.append("Please specify a new output directory.")
     elif Path(request.output_dir).expanduser().exists():
-        result.errors.append(f"输出目录已存在，请换一个新目录：{request.output_dir}")
+        result.errors.append(f"Output directory already exists; please choose a new directory: {request.output_dir}")
 
     if not request.api_key.strip():
-        result.errors.append("请输入 DeepSeek API Key。")
+        result.errors.append("Please enter your DeepSeek API key.")
     if request.profile not in {choice.profile for choice in PROFILE_CHOICES}:
-        result.errors.append(f"不支持的模型配置：{request.profile}")
+        result.errors.append(f"Unsupported model profile: {request.profile}")
     if request.workers < 1 or request.workers > 64:
-        result.errors.append("并发请求数必须在 1–64 之间。")
+        result.errors.append("Concurrent requests must be between 1 and 64.")
 
-    _check_file(request.genome_fasta, "参考基因组 FASTA", result.errors)
-    _check_file(request.splice_junctions, "RNA 剪接证据", result.errors)
-    _check_file(request.protein_gff, "同源蛋白证据", result.errors)
+    _check_file(request.genome_fasta, "Reference genome FASTA", result.errors)
+    _check_file(request.splice_junctions, "RNA splice junction evidence", result.errors)
+    _check_file(request.protein_gff, "Homologous protein evidence", result.errors)
     if request.long_read_support_dir and not Path(request.long_read_support_dir).expanduser().is_dir():
-        result.errors.append(f"长读长证据不存在或不是目录：{request.long_read_support_dir}")
+        result.errors.append(f"Long-read evidence path does not exist or is not a directory: {request.long_read_support_dir}")
 
     if not request.genome_fasta:
-        result.warnings.append("未提供 FASTA：将跳过候选 CDS 序列和编码质量检查。")
+        result.warnings.append("No genome FASTA provided: candidate CDS sequence and coding quality checks will be skipped.")
     if not any((request.splice_junctions, request.protein_gff, request.long_read_support_dir)):
-        result.warnings.append("未提供 RNA、蛋白或长读长证据；运行仍可继续，但生物学证据有限。")
+        result.warnings.append("No RNA, protein, or long-read evidence provided; the run can continue, but biological evidence will be limited.")
     return result
 
 

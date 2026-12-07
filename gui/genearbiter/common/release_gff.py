@@ -217,38 +217,8 @@ def clean_attrs(record: Record) -> Dict[str, str]:
     return result
 
 
-def trace_review_reason(record: Record) -> str:
-    """Collapse internal review/risk text into a short controlled public vocabulary."""
-    values = [
-        record.attrs.get("review_flags", ""),
-        record.attrs.get("risk_tags", ""),
-        record.attrs.get("blocking_reasons", ""),
-        record.attrs.get("final_call", ""),
-    ]
-    blob = " ".join(unquote(value).lower() for value in values if value)
-    if not blob:
-        return ""
-
-    reasons: List[str] = []
-    checks = [
-        ("novel_candidate", ("manual_review_novel", "novel_gene_candidate")),
-        ("unsupported_locus", ("unsupported_locus", "unsupported_junction")),
-        ("junction_not_assessed", ("not_assessed", "not_junction_assessable")),
-        ("partial_junction_support", ("partial_junction",)),
-        ("complex_structure", ("over_split", "fusion", "fragment", "complex_locus")),
-        ("model_conflict", ("conflict", "disagree", "mutually_exclusive")),
-        ("limited_evidence", ("uncertain", "weak", "low_confidence", "insufficient")),
-    ]
-    for reason, markers in checks:
-        if any(marker in blob for marker in markers):
-            reasons.append(reason)
-    if not reasons:
-        reasons.append("workflow_flag")
-    return ",".join(reasons)
-
-
 def trace_attrs(record: Record) -> Dict[str, str]:
-    """Return compact provenance/review attributes for the public trace GFF."""
+    """Return compact provenance attributes for the public trace GFF."""
     result = clean_attrs(record)
     if record.feature_l == "gene":
         relation = record.attrs.get("final_id_relation", "")
@@ -263,10 +233,6 @@ def trace_attrs(record: Record) -> Dict[str, str]:
             result["current_gene_ids"] = current_ids
         if record.attrs.get("retired_current_gene_ids"):
             result["retired_current_gene_ids"] = record.attrs["retired_current_gene_ids"]
-        review_reason = trace_review_reason(record)
-        if review_reason:
-            result["review_recommended"] = "true"
-            result["review_reason"] = review_reason
     elif record.feature_l in TRANSCRIPT_FEATURES and record.attrs.get("source_transcript_id"):
         result["origin_transcript_id"] = record.attrs["source_transcript_id"]
     return result

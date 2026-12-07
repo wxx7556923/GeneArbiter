@@ -23,6 +23,7 @@ from export_policy_gff import (
     Record as PolicyRecord,
     block_cds_signatures,
     cds_signature,
+    include_policy_block,
     include_strict_novel_block,
     split_list,
 )
@@ -86,6 +87,29 @@ class ReleaseNamingTests(unittest.TestCase):
             3,
         )
         return PolicyGeneBlock("p1", gene, [gene, transcript, cds1, cds2])
+
+    def test_pending_replacement_requires_strong_evidence(self) -> None:
+        block = self.novel_policy_block()
+        block.gene_record.attrs.update(
+            final_call="replace_current_with_selected_set",
+            proposal_action="replace_current_with_selected_set",
+            export_readiness="pending_validation_before_export",
+            relation_to_current="replacement",
+        )
+        for policy in (
+            "supported_novel_singletool_junction_supported",
+            "strict_supported_novel_singletool_junction_supported",
+        ):
+            for evidence, expected in (
+                (" Strong ", (True, "keep_pending_validation_replacement")),
+                ("moderate", (False, "drop_non_strong_pending_validation_replacement")),
+                ("", (False, "drop_non_strong_pending_validation_replacement")),
+            ):
+                with self.subTest(policy=policy, evidence=evidence):
+                    self.assertEqual(
+                        include_policy_block(block, {"best_evidence_level": evidence}, {}, {}, {}, policy),
+                        expected,
+                    )
 
     def test_snm_uses_exact_selected_cds_multitool_support(self) -> None:
         block = self.novel_policy_block()
@@ -544,8 +568,8 @@ Chr01\tGeneArbiter\tgene\t1\t100\t.\t+\t.\tID=g1
         self.assertIn("change_type=novel", content)
         self.assertIn("origin_source=Helixer", content)
         self.assertIn("origin_gene_id=helixer_g1", content)
-        self.assertIn("review_recommended=true", content)
-        self.assertIn("review_reason=junction_not_assessed", content)
+        self.assertNotIn("review_recommended=", content)
+        self.assertNotIn("review_reason=", content)
         self.assertNotIn("Name=g1", content)
         self.assertNotIn("locus_id", content)
         self.assertNotIn("selected_source", content)

@@ -9,7 +9,7 @@ from genearbiter.cli import main
 
 class PublicNamespaceTests(unittest.TestCase):
     def test_public_namespace_exposes_version(self) -> None:
-        self.assertEqual(genearbiter.__version__, "0.4.0")
+        self.assertEqual(genearbiter.__version__, "0.4.1")
 
     def test_public_cli_uses_genearbiter_namespace(self) -> None:
         self.assertEqual(main.__module__, "genearbiter.cli")

@@ -64,7 +64,7 @@ class GuiModelTests(unittest.TestCase):
             )
             result = validate_request(request)
             self.assertFalse(result.ok)
-            self.assertTrue(any("输出目录已存在" in value for value in result.errors))
+            self.assertTrue(any("already exists" in value for value in result.errors))
 
     def test_release_guide_and_build_metadata_are_public_safe(self) -> None:
         root = Path(__file__).resolve().parents[1]
@@ -74,6 +74,10 @@ class GuiModelTests(unittest.TestCase):
         self.assertNotIn("1–13", guide)
         self.assertIn("WINDOWS_USER_GUIDE.md", build)
         self.assertNotIn("pip freeze", build)
+        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md", "LGPL-3.0.txt", "GPL-3.0.txt"):
+            with self.subTest(release_document=name):
+                self.assertTrue((root / name).is_file())
+                self.assertIn(f'"{name}"', build)
 
 
 if __name__ == "__main__":

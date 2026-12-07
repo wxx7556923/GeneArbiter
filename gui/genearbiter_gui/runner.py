@@ -36,10 +36,10 @@ class WorkflowRunner(QObject):
 
     def start(self, arguments: list[str], api_key: str, working_directory: str) -> None:
         if self.running:
-            raise RuntimeError("GeneArbiter 已在运行。")
+            raise RuntimeError("GeneArbiter is already running.")
         program, process_args = self._command(arguments)
         if getattr(sys, "frozen", False) and not Path(program).is_file():
-            self.failed_to_start.emit(f"缺少内部 worker：{program}")
+            self.failed_to_start.emit(f"Missing internal worker executable: {program}")
             return
         environment = QProcessEnvironment.systemEnvironment()
         environment.insert("DEEPSEEK_API_KEY", api_key)
@@ -55,13 +55,13 @@ class WorkflowRunner(QObject):
     def stop(self) -> None:
         if not self.running:
             return
-        self.output.emit("正在请求停止…\n")
+        self.output.emit("Requesting stop...\n")
         self.process.terminate()
         QTimer.singleShot(3000, self._kill_if_running)
 
     def _kill_if_running(self) -> None:
         if self.running:
-            self.output.emit("worker 未及时退出，执行强制停止。\n")
+            self.output.emit("Worker did not exit in time; forcing termination.\n")
             self.process.kill()
 
     def _read_output(self) -> None:

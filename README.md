@@ -8,7 +8,9 @@
 | [GUI](gui/README.md) | Windows 界面及构建源码，内含相同版本的核心代码 | `gui/build_windows.ps1` |
 | [下载文件](downloads/) | CLI 源码包、wheel 和 Windows 可执行 ZIP | 先核对 `downloads/SHA256SUMS` |
 
-Windows 用户可下载 `downloads/GeneArbiter-Windows-x64-0.4.0.zip`，完整解压后按 [使用说明](gui/WINDOWS_USER_GUIDE.md) 启动。CLI 用户可从 `cli/` 安装，或使用 `downloads/` 中的 wheel / 源码包。两个源码目录各自可独立构建；GUI 包含一份与 CLI 相同的 `genearbiter` 核心代码。
+Linux CLI 0.4.1 可下载 [wheel](downloads/genearbiter-0.4.1-py3-none-any.whl) 或 [源码包](downloads/genearbiter-0.4.1.tar.gz)。启用策略导出时，待验证的替换提案需要 `strong` 证据。
+
+Windows 用户可下载 `downloads/GeneArbiter-Windows-x64-0.4.1.zip`，完整解压后按 [使用说明](gui/WINDOWS_USER_GUIDE.md) 启动。CLI 用户可从 `cli/` 安装，或使用 `downloads/` 中的 wheel / 源码包。两个源码目录各自可独立构建；GUI 包含一份与 CLI 相同的 `genearbiter` 核心代码。
 
 
 本项目原创源码采用 [MIT License](LICENSE)（SPDX：`MIT`）。Windows ZIP 包含第三方运行库，其许可证不因项目使用 MIT 而改变；详见 [第三方说明](gui/THIRD_PARTY_NOTICES.md)。
@@ -51,13 +53,13 @@ Optional evidence can be provided using `--evidence`, for example:
 
 ### 2. GUI (Windows)
 
-Download `GeneArbiter-Windows-x64-0.4.0.zip` from the [downloads directory](https://github.com/wxx7556923/GeneArbiter/tree/main/downloads).
+Download `GeneArbiter-Windows-x64-0.4.1.zip` from the [downloads directory](https://github.com/wxx7556923/GeneArbiter/tree/main/downloads).
 
 1. Extract the ZIP file and double-click `GeneArbiter.exe`.
 2. Enter your DeepSeek API Key.
 3. Select the current GFF3 and add 1–3 candidate GFF3 files.
 4. Optionally provide reference genome FASTA and supporting evidence.
-5. Select a new output directory and click **运行 GeneArbiter**.
+5. Select a new output directory and click the **Run GeneArbiter** button.
 
 The Windows package includes the required runtime; no additional Python installation is needed.
 

@@ -510,7 +510,9 @@ def include_policy_block(
     if not export_readiness:
         return True, "keep_current_or_base_backbone"
     if export_readiness == "pending_validation_before_export":
-        return True, "keep_pending_validation_replacement"
+        if call.get("best_evidence_level", "").strip().lower() == "strong":
+            return True, "keep_pending_validation_replacement"
+        return False, "drop_non_strong_pending_validation_replacement"
 
     final_call = attrs.get("final_call", "")
     relation = attrs.get("relation_to_current", "")
